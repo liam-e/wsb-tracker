@@ -1,4 +1,4 @@
-# finance
+# wsb-tracker-legacy
 
 Simple stock-price history loader and stock screener.
 
