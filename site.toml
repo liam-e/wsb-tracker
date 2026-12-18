@@ -1,0 +1,5 @@
+# How this project appears on liamensbey.com. This text is public. The monorepo's generate_site.py
+# reads it daily; the year and the link to a public repo are added by it.
+content = "Turns WallStreetBets chatter into ticker mentions, sentiment and charts."
+detail = "Collected Reddit posts, counted mentions of each stock ticker and scored their sentiment, then charted them against price. It ran as a website during the GameStop short squeeze."
+technologies = "Python · pandas · matplotlib"
