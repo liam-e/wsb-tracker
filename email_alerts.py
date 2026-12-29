@@ -7,7 +7,7 @@ import data_loader
 with open("data/email_auth.txt", "r") as f:
     lines = f.readlines()
     email_address = lines[0].strip()
-    email_password = lines[0].strip()
+    email_password = lines[1].strip()
 
 msg = EmailMessage()
 

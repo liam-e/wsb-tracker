@@ -1,37 +1,65 @@
 # WSB Tracker
 
-A project to scrape and display ticker mentions and sentiment from the internet forum *WallStreetBets*, as well as perform various other financial data analysis.
+Counts how often each stock is mentioned on Reddit's
+[r/wallstreetbets](https://www.reddit.com/r/wallstreetbets/), scores how positive or negative those posts are, and
+charts both over time. It ran as a website during the
+[GameStop short squeeze](https://en.wikipedia.org/wiki/GameStop_short_squeeze) of 2021.
 
-This project originally started as a group of various python files dealing with the analyze, screen, and display stock ticker data. I then became interested in the prospect of measuring the popularity and attitude of certain stock tickers mentioned online.
+![Line chart of January to March 2021. GameStop's share of ticker mentions jumps from 3% to 17% in mid-January and peaks
+at 28% on 3 February, while AMC and BlackBerry stay at about 10% or below](gamestop.svg)
 
-My program collects recent posts using the python library `praw`, and finds every mention of a stock ticker in each post. It then measures the sentiment of the corresponding post using `nltk`, and records and displays the number of mentions and the average sentiment of each ticker in a graph format, along with the stock price and movement of the ticker. The program was set up to run on a webserver, where the website was also displayed.
+GameStop went from about 3% of all ticker mentions on 13 January 2021 to 17% two days later, almost two weeks before its
+share price peaked on 28 January.
 
-The website was operational during the [GameStop short squeeze](https://en.wikipedia.org/wiki/GameStop_short_squeeze). It is not currently running as I have since changed VPS providers and have not migrated it.
+## How it works
 
-## Running
+1. **Collect:** every 15 to 30 minutes, `sentiment_words.py` fetched the newest post titles through Reddit's API with `praw`.
+2. **Find tickers:** it kept the words in capitals that are real ticker symbols, less a list of ordinary words that look
+   like one.
+3. **Score:** NLTK's VADER model rated each title from -1 (negative) to 1 (positive). Titles close to neutral, between
+   -0.3 and 0.3, were left out.
+4. **Save:** each ticker's share of all mentions and its average score became one row of a CSV.
+5. **Chart:** `sentiment_charts.py` drew the trends, `daily_charts.py` drew price charts for the most mentioned stocks,
+   and `generate_html.py` put them on the website.
 
-Needs Python 3 with `praw`, `nltk`, `pandas`, `numpy`, `matplotlib`, `mplfinance`, `yfinance`,
-`pandas-datareader`, `requests`, `beautifulsoup4`, `python-dateutil` and `markdown`.
+## The data
 
-Credentials are read from files that are not in the repo:
+`data/sentiment/` holds what it recorded: over 17,000 snapshots of more than 400 tickers, from 30 November 2020 to
+3 July 2021. In each CSV, `GME_frequency` is GameStop's share of all ticker mentions, and `GME_sentiment` its average
+score. An empty cell means that the ticker was hardly mentioned.
 
-- `data/sentiment/auth.txt`: four lines: Reddit client ID, client secret, user agent and
-  subreddit.
-- `data/email_auth.txt`: email address and password for the Gmail alerts in `email_alerts.py`.
+Some limits to keep in mind:
 
-Run the steps from the project folder:
+- Only titles were read, not the posts or comments.
+- Posts by bots are counted.
+- VADER wasn't made for WallStreetBets' slang, so the scores are rough.
+
+## Draw the chart
+
+This needs only [uv](https://docs.astral.sh/uv/), and no Reddit account:
 
 ```sh
-python3 sentiment_words.py    # collect posts, count ticker mentions, score sentiment
-python3 sentiment_charts.py   # chart mentions and sentiment against price
-python3 daily_charts.py       # daily OHLC charts
-python3 generate_html.py      # write the pages under public_html/finance/
-python3 -m unittest test_finance
+uv run --no-project --with pandas --with matplotlib python gamestop_chart.py
 ```
 
-Serve `public_html/` with a web server to view the site.
+To see other stocks or dates, change `COLOURS` and `NAMES`, or `start` and `end`, in `gamestop_chart.py`.
 
-## Known issues
+## Status
 
-- `email_alerts.py` reads the password from the same line as the email address (`lines[0]`), so
-  email alerts fail until that is changed to `lines[1]`.
+Not maintained, and the website is gone. Apart from `gamestop_chart.py`, the scripts were written for the library
+versions of 2020 and don't run with current ones: `yfinance` has removed `pdr_override()`, for example.
+
+To revive them, you would also need these files, which aren't in the repo:
+
+- `data/sentiment/auth.txt`: four lines, with a Reddit client ID, client secret, user agent and subreddit
+- `data/sentiment/words_blacklist.txt`: words that aren't tickers, one on each line
+- `data/email_auth.txt`: an email address and its password on two lines, for the Gmail alerts in `email_alerts.py`
+- `data/log/`: an empty folder for the logs
+
+The repo also has some earlier experiments with share prices, such as `stock_screener.py` and `simulator.py`.
+
+Nothing here is financial advice.
+
+## Licence
+
+[MIT](LICENSE)
